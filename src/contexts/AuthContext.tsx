@@ -102,7 +102,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local.',
       };
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
     return { error: error ? error.message : null };
   };
 
@@ -116,10 +119,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Security: never send a role from public registration; DB trigger always forces 'citizen'.
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim().toLowerCase(),
       password,
       options: {
-        emailRedirectTo: `${window.location.origin}/login`,
+        emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}login`,
         data: {
           full_name: fullName.trim(),
           phone: phone?.trim() || null,
@@ -129,6 +132,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (error) {
+      if (error.message.toLowerCase().includes('invalid')) {
+        return {
+          error: `${error.message}. Please use a real email address (Supabase rejects placeholder addresses like name@gmail.com).`,
+        };
+      }
       return { error: error.message };
     }
 
@@ -151,8 +159,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!isSupabaseConfigured) {
       return { error: 'Supabase is not configured.' };
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}reset-password`,
     });
     return { error: error ? error.message : null };
   };
